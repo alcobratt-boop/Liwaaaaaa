@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم صيانة السيارات | عبدالله العجمي</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<style>
+body { font-family: 'Cairo', sans-serif; background:#f1f5f9; margin:0; padding:20px; }
+.card { border-radius:15px; padding:20px; margin-bottom:20px; background:white; box-shadow:0 5px 20px rgba(0,0,0,0.05); }
+input, select, textarea { border-radius:10px; border:1px solid #ccc; padding:10px; width:100%; margin-bottom:10px; }
+img { max-width:100%; border-radius:10px; margin-top:10px; }
+.counter { background:#3b82f6; color:white; text-align:center; border-radius:10px; padding:5px; margin-top:5px; }
+.table img { width:80px; border-radius:10px; }
+.footer { text-align:center; padding:15px; font-size:0.9rem; color:#555; margin-top:20px; }
+@media (max-width:768px){ .row>div { margin-bottom:15px; } }
+</style>
+</head>
+<body>
+
+<h1 class="mb-4 text-center"><i class="fas fa-car-side"></i> لوحة تحكم صيانة السيارات - عبدالله العجمي</h1>
+
+<div class="row">
+
+<!-- لوحة التحكم -->
+<div class="col-lg-4 col-md-6">
+<div class="card text-center">
+<h4>لوحة التحكم</h4>
+<p>إجمالي السيارات: <span id="totalCars">0</span></p>
+</div>
+</div>
+
+<!-- إضافة سيارة -->
+<div class="col-lg-8 col-md-6">
+<div class="card">
+<h4>إضافة / تعديل سيارة</h4>
+<input id="owner" placeholder="اسم صاحب السيارة">
+<select id="carType">
+<option>تويوتا</option>
+<option>نيسان</option>
+<option>هيونداي</option>
+<option>كيا</option>
+<option>هوندا</option>
+<option>فورد</option>
+<option>مرسيدس</option>
+<option>بي ام دبليو</option>
+<option>لكزس</option>
+</select>
+<input id="model" placeholder="موديل السيارة">
+<input id="plate" placeholder="رقم اللوحة">
+<input id="km" type="number" placeholder="الكيلومترات الحالية">
+<label>صورة السيارة</label>
+<input type="file" id="carImage" accept="image/*">
+<img id="carPreview">
+
+<h5>الصيانة</h5>
+<label>تغيير الزيت</label>
+<input type="date" id="oilDate">
+<select id="oilKm">
+<option value="5000">5000 كم</option>
+<option value="7000">7000 كم</option>
+<option value="10000">10000 كم</option>
+</select>
+<div class="counter" id="oilCounter"></div>
+
+<label>سفايف الفرامل</label>
+<input type="date" id="brakeDate">
+<div class="counter" id="brakeCounter"></div>
+
+<label>الإطارات</label>
+<input type="date" id="tireDate">
+<div class="counter" id="tireCounter"></div>
+
+<label>البطارية</label>
+<input type="date" id="batteryDate">
+<div class="counter" id="batteryCounter"></div>
+
+<h5>الميكانيك</h5>
+<textarea id="mechanicProblem" placeholder="نوع المشكلة"></textarea>
+<select id="mechanicStatus">
+<option>تم التصليح</option>
+<option>استبدال</option>
+</select>
+
+<h5>صبغ السيارة</h5>
+<input type="date" id="paintDate" placeholder="تاريخ التسليم">
+<input id="paintNumber" placeholder="رقم الصبغة">
+
+<h5>فحص كمبيوتر السيارة</h5>
+<select id="computerCheck" multiple size="9">
+<option>مشاكل المحرك</option>
+<option>حساس الأكسجين</option>
+<option>حساس الهواء</option>
+<option>نظام الفرامل ABS</option>
+<option>ناقل الحركة / الدفع</option>
+<option>حساس الحرارة</option>
+<option>حساس الوقود</option>
+<option>نظام الإضاءة / المصابيح</option>
+<option>مشاكل كهربائية أخرى</option>
+</select>
+
+<select id="computerCheckStatus" multiple size="9">
+<option>تم الفحص وحُلت المشكلة</option>
+<option>تم الفحص ولم تُحل المشكلة</option>
+</select>
+
+<button class="btn btn-primary mt-2" onclick="saveCar()">حفظ السيارة</button>
+</div>
+</div>
+
+<!-- السيارات المحفوظة -->
+<div class="col-12">
+<div class="card">
+<h4>السيارات المحفوظة</h4>
+<table class="table table-striped">
+<thead>
+<tr>
+<th>الصورة</th>
+<th>نوع / موديل</th>
+<th>رقم اللوحة</th>
+<th>الكيلومترات</th>
+<th>الإجراءات</th>
+</tr>
+</thead>
+<tbody id="carTable"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<div class="footer">من تطوير راشد المعمري للتواصل 97744772</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let cars = JSON.parse(localStorage.getItem("cars")||"{}");
+let imageData = "";
+
+const carImage = document.getElementById("carImage");
+const carPreview = document.getElementById("carPreview");
+carImage.addEventListener("change", function(){
+    const file = this.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload=function(e){ imageData=e.target.result; carPreview.src=imageData; }
+    reader.readAsDataURL(file);
+});
+
+function saveCar(){
+    const plateNumber = document.getElementById("plate").value.trim();
+    if(!plateNumber){ alert("يجب إدخال رقم اللوحة"); return; }
+    if(!imageData && cars[plateNumber]) imageData = cars[plateNumber].image;
+    let computerChecks = Array.from(document.getElementById("computerCheck").selectedOptions).map(o=>o.value);
+    let computerStatus = Array.from(document.getElementById("computerCheckStatus").selectedOptions).map(o=>o.value);
+    cars[plateNumber]={
+        owner:document.getElementById("owner").value,
+        type:document.getElementById("carType").value,
+        model:document.getElementById("model").value,
+        plate:plateNumber,
+        km:document.getElementById("km").value,
+        oilDate:document.getElementById("oilDate").value,
+        oilKm:document.getElementById("oilKm").value,
+        brakeDate:document.getElementById("brakeDate").value,
+        tireDate:document.getElementById("tireDate").value,
+        batteryDate:document.getElementById("batteryDate").value,
+        mechanicProblem:document.getElementById("mechanicProblem").value,
+        mechanicStatus:document.getElementById("mechanicStatus").value,
+        paintDate:document.getElementById("paintDate").value,
+        paintNumber:document.getElementById("paintNumber").value,
+        computerChecks:computerChecks,
+        computerStatus:computerStatus,
+        image:imageData
+    };
+    localStorage.setItem("cars",JSON.stringify(cars));
+    alert("تم حفظ السيارة");
+    loadCars();
+    clearForm();
+}
+
+function clearForm(){
+    document.getElementById("owner").value="";
+    document.getElementById("carType").value="تويوتا";
+    document.getElementById("model").value="";
+    document.getElementById("plate").value="";
+    document.getElementById("km").value="";
+    document.getElementById("oilDate").value="";
+    document.getElementById("oilKm").value="5000";
+    document.getElementById("brakeDate").value="";
+    document.getElementById("tireDate").value="";
+    document.getElementById("batteryDate").value="";
+    document.getElementById("mechanicProblem").value="";
+    document.getElementById("mechanicStatus").value="تم التصليح";
+    document.getElementById("paintDate").value="";
+    document.getElementById("paintNumber").value="";
+    document.getElementById("computerCheck").selectedIndex=-1;
+    document.getElementById("computerCheckStatus").selectedIndex=-1;
+    imageData="";
+    carPreview.src="";
+}
+
+function loadCars(){
+    const tbody=document.getElementById("carTable");
+    tbody.innerHTML="";
+    let total=0;
+    for(let plateKey in cars){
+        total++;
+        let c=cars[plateKey];
+        let tr=document.createElement("tr");
+        tr.innerHTML=`
+        <td><img src="${c.image||''}"></td>
+        <td>${c.type} ${c.model}</td>
+        <td>${c.plate}</td>
+        <td>${c.km}</td>
+        <td>
+        <button class="btn btn-info btn-sm me-1" onclick="openCarModal('${plateKey}')"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCar('${plateKey}')"><i class="fas fa-trash"></i></button>
+        </td>`;
+        tbody.appendChild(tr);
+    }
+    document.getElementById("totalCars").innerText=total;
+}
+
+function openCarModal(plateKey){
+    let c=cars[plateKey];
+    let details=`
+    <p><strong>المالك:</strong> ${c.owner}</p>
+    <p><strong>نوع السيارة:</strong> ${c.type}</p>
+    <p><strong>موديل:</strong> ${c.model}</p>
+    <p><strong>رقم اللوحة:</strong> ${c.plate}</p>
+    <p><strong>الكيلومترات:</strong> ${c.km}</p>
+    <p><strong>تغيير الزيت:</strong> ${c.oilDate}, القادم بعد ${Number(c.km)+Number(c.oilKm)} كم</p>
+    <p><strong>سفايف الفرامل:</strong> ${c.brakeDate}</p>
+    <p><strong>الإطارات:</strong> ${c.tireDate}</p>
+    <p><strong>البطارية:</strong> ${c.batteryDate}</p>
+    <p><strong>الميكانيك:</strong> ${c.mechanicProblem}, الحالة: ${c.mechanicStatus}</p>
+    <p><strong>صبغ السيارة:</strong> ${c.paintDate}, رقم: ${c.paintNumber}</p>
+    <p><strong>فحص الكمبيوتر:</strong> ${c.computerChecks.join(", ")}</p>
+    <p><strong>حالة الفحص:</strong> ${c.computerStatus.join(", ")}</p>
+    `;
+    alert(details);
+}
+
+function deleteCar(plateKey){
+    if(confirm("هل تريد حذف هذه السيارة؟")){
+        delete cars[plateKey];
+        localStorage.setItem("cars",JSON.stringify(cars));
+        loadCars();
+    }
+}
+
+loadCars();
+</script>
+
+</body>
+</html>
